@@ -57,7 +57,19 @@ The `dev` environment is `environments/dev.yaml` with the manifests in `environm
 - the `sandbox-fancy3dbay-keycloak`, `sandbox-fancy3dbay-api` and `sandbox-fancy3dbay-web` HelmReleases,
 - two Traefik ingresses with TLS from `sandbox-ca-issuer`: `https://fancy3dbay.dev.local` (`/api` to the API, everything else to the web app) and `https://fancy3dbay-auth.dev.local` for Keycloak.
 
-Before the first sync, create the GHCR pull secret `ghcr-pull-secret` in the `dev` namespace (step 3a in `sandbox-documentation`; the namespace exists after the first sync of `minikube-namespace-dev`), and run `scripts/update-hosts.sh` so that both host names resolve to Minikube. The images use the `development` tag with `pullPolicy: Always`, so a new image is picked up by restarting the Deployment (`kubectl rollout restart -n dev deploy/sandbox-fancy3dbay-api`); there is no image automation for them yet.
+Before the first sync, create the GHCR pull secret `ghcr-pull-secret` in the `dev` namespace (step 3a in `sandbox-documentation`; the namespace exists after the first sync of `minikube-namespace-dev`), the secret `fancy3dbay-operator` with the first Keycloak operator (below), and run `scripts/update-hosts.sh` so that both host names resolve to Minikube. The images use the `development` tag with `pullPolicy: Always`, so a new image is picked up by restarting the Deployment (`kubectl rollout restart -n dev deploy/sandbox-fancy3dbay-api`); there is no image automation for them yet.
+
+The `fancy3dbay-operator` secret holds the operator that the Keycloak realm creates when it is first imported; the operator must change the password at the first login:
+
+```bash
+read -rs OPERATOR_PASSWORD
+kubectl -n dev create secret generic fancy3dbay-operator \
+  --from-literal=OPERATOR_EMAIL=operator@fancy3dbay.local \
+  --from-literal=OPERATOR_PASSWORD="$OPERATOR_PASSWORD"
+unset OPERATOR_PASSWORD
+```
+
+Keycloak imports the realm only if it does not exist yet. On a cluster whose realm already exists, delete the realm `fancy3dbay` in the Keycloak admin console (this also deletes its users) and restart the Keycloak Deployment (`kubectl rollout restart -n dev deploy/sandbox-fancy3dbay-keycloak`) once the new image is available.
 
 Start the profile without a GPU. Six CPUs and 12 GB of RAM leave room for PostgreSQL, Keycloak, the API and the web app:
 
