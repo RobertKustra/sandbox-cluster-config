@@ -21,13 +21,14 @@ sandbox-cluster-config/
 |   |-- monitoring/
 |   `-- traefik/
 |-- clusters/
-|   `-- minikube/
-|       |-- environments/          # Environment stages and workload composition
-|       |   |-- dev/
-|       |   |-- test/
-|       |   `-- prod/
-|       |-- flux-system/           # Active Flux bootstrap and automation manifests
-|       `-- kustomization.yaml     # Minikube cluster entrypoint
+|   |-- minikube/
+|   |   |-- environments/          # Environment stages and workload composition
+|   |   |   |-- dev/
+|   |   |   |-- test/
+|   |   |   `-- prod/
+|   |   |-- flux-system/           # Active Flux bootstrap and automation manifests
+|   |   `-- kustomization.yaml     # Minikube cluster entrypoint
+|   `-- minikube-fancy3dbay/       # Separate entrypoint with only what Fancy3DBay needs
 |-- postgres/                      # Shared PostgresCluster base and environment overlays
 |   |-- base/
 |   `-- overlays/
@@ -41,6 +42,51 @@ Each application under `apps/` has a shared `base/` and `overlays/dev`, `overlay
 The active entrypoint is `clusters/minikube/kustomization.yaml`. It includes `sources/`, `flux-system/`, selected cluster components, and only the environment stages enabled in that file. The repository currently contains definitions for `dev`, `test`, and `prod`, but only `dev` is enabled. Files under `bootstrap/flux-system-template/` are reference templates and are not part of the active reconcile path.
 
 Environment generation and synchronization tooling lives in the separate `sandbox-scaffolder` repository.
+
+## Fancy3DBay entrypoint
+
+`clusters/minikube-fancy3dbay` is a second Flux entrypoint for the same Minikube profile. It reuses `cluster-components/namespaces.yaml` and the PostgreSQL operator, cert-manager, issuer and Traefik stages from `clusters/minikube`, and leaves out the LLM, Langfuse, monitoring and ClickHouse stages. The namespace stages of those components still create empty namespaces. A cluster follows one entrypoint at a time, chosen by the `--path` given to `flux bootstrap`.
+
+Unlike `clusters/minikube`, everything here follows the `development` branch of `sandbox-cluster-config`, `sandbox-helm-charts` and `sandbox-env-values`, so it has its own `sources.yaml` instead of the shared `sources/` (whose `sandbox-env-values` source tracks a feature branch used for LLM tests).
+
+Its `flux-system/` folder follows the Flux [bootstrap customization](https://fluxcd.io/flux/installation/configuration/bootstrap-customization/) layout: a `kustomization.yaml` that lists `gotk-components.yaml` and `gotk-sync.yaml` (empty until bootstrap fills them) plus `helm-repos.yaml` with the Crunchy PostgreSQL operator and Traefik repositories.
+
+The `dev` environment is `environments/dev.yaml` with the manifests in `environments/dev/`. Two Flux stages run in order: `fancy3dbay-values-dev` creates the Helm values ConfigMaps from `sandbox-env-values` (`fancy3dbay/dev`), then `fancy3dbay-dev` deploys:
+
+- the `fancy3dbay-postgres` PostgresCluster, with a `fancy3dbay` user and database for the API and a `keycloak` user and database for Keycloak,
+- the `sandbox-fancy3dbay-keycloak`, `sandbox-fancy3dbay-api` and `sandbox-fancy3dbay-web` HelmReleases,
+- two Traefik ingresses with TLS from `sandbox-ca-issuer`: `https://fancy3dbay.dev.local` (`/api` to the API, everything else to the web app) and `https://fancy3dbay-auth.dev.local` for Keycloak.
+
+Before the first sync, create the GHCR pull secret `ghcr-pull-secret` in the `dev` namespace (step 3a in `sandbox-documentation`; the namespace exists after the first sync of `minikube-namespace-dev`), and run `scripts/update-hosts.sh` so that both host names resolve to Minikube. The images use the `development` tag with `pullPolicy: Always`, so a new image is picked up by restarting the Deployment (`kubectl rollout restart -n dev deploy/sandbox-fancy3dbay-api`); there is no image automation for them yet.
+
+Start the profile without a GPU. Six CPUs and 12 GB of RAM leave room for PostgreSQL, Keycloak, the API and the web app:
+
+```bash
+minikube start \
+  -p minikube \
+  --driver=docker \
+  --container-runtime=docker \
+  --cpus=6 \
+  --memory=12288mb
+```
+
+Then enable CSI Hostpath exactly as described under "Start Minikube" below, create the Flux SSH secret with `scripts/setup-flux-ssh.sh`, and bootstrap Flux with the Fancy3DBay path:
+
+```bash
+flux bootstrap github \
+  --owner=RobertKustra \
+  --repository=sandbox-cluster-config \
+  --branch=development \
+  --path=./clusters/minikube-fancy3dbay \
+  --components-extra=image-reflector-controller,image-automation-controller \
+  --personal \
+  --ssh-key-algorithm=rsa \
+  --ssh-hostname=github.com
+```
+
+Bootstrap overwrites the empty `gotk-components.yaml` and `gotk-sync.yaml` in `clusters/minikube-fancy3dbay/flux-system/`; commit them.
+
+Switching a cluster that already runs `clusters/minikube` to this entrypoint makes Flux prune everything the old entrypoint created, including the LLM workloads and their volumes. Recreate the profile (`minikube delete -p minikube`) for a clean start, or accept that the sandbox workloads are removed.
 
 ## Migration to sandbox-scaffolder
 

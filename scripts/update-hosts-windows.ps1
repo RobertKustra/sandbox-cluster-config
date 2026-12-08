@@ -22,7 +22,9 @@ $SandboxHosts = @(
   "sandbox-vllm.llm.local",
   "grafana.monitoring.local",
   "alertmanager.monitoring.local",
-  "jaeger.monitoring.local"
+  "jaeger.monitoring.local",
+  "fancy3dbay.dev.local",
+  "fancy3dbay-auth.dev.local"
 )
 
 if (-not (Test-Path -Path $HostsPath)) {

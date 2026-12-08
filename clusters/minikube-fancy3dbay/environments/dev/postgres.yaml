@@ -1,0 +1,36 @@
+# One cluster per namespace; the API and Keycloak each get their own user and database.
+apiVersion: postgres-operator.crunchydata.com/v1beta1
+kind: PostgresCluster
+metadata:
+  name: fancy3dbay-postgres
+spec:
+  postgresVersion: 16
+  users:
+    - name: fancy3dbay
+      databases:
+        - fancy3dbay
+    - name: keycloak
+      databases:
+        - keycloak
+  instances:
+    - name: instance1
+      replicas: 1
+      dataVolumeClaimSpec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: csi-hostpath-sc
+        resources:
+          requests:
+            storage: 1Gi
+  backups:
+    pgbackrest:
+      repos:
+        - name: repo1
+          volume:
+            volumeClaimSpec:
+              storageClassName: csi-hostpath-sc
+              accessModes:
+                - ReadWriteOnce
+              resources:
+                requests:
+                  storage: 2Gi

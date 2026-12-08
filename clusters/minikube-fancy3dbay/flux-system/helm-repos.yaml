@@ -1,0 +1,18 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: crunchydata-pgo
+  namespace: flux-system
+spec:
+  interval: 10m
+  type: oci
+  url: oci://registry.developers.crunchydata.com/crunchydata
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: traefik
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://traefik.github.io/charts

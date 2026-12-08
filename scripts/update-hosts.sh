@@ -96,6 +96,8 @@ SANDBOX_HOSTS=(
   "grafana.monitoring.local"
   "alertmanager.monitoring.local"
   "jaeger.monitoring.local"
+  "fancy3dbay.dev.local"
+  "fancy3dbay-auth.dev.local"
 )
 
 # ---------------------------------------------------------------------------

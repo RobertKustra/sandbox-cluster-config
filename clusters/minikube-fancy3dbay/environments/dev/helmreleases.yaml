@@ -1,0 +1,57 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sandbox-fancy3dbay-keycloak
+spec:
+  interval: 5m
+  # The first start waits for the database and imports the realm.
+  timeout: 10m
+  chart:
+    spec:
+      chart: charts/sandbox-fancy3dbay-keycloak
+      version: "0.1.0"
+      sourceRef:
+        kind: GitRepository
+        name: sandbox-helm-charts
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: sandbox-fancy3dbay-keycloak-values
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sandbox-fancy3dbay-api
+spec:
+  interval: 5m
+  # The migration Job retries until the database accepts connections.
+  timeout: 10m
+  chart:
+    spec:
+      chart: charts/sandbox-fancy3dbay-api
+      version: "0.1.0"
+      sourceRef:
+        kind: GitRepository
+        name: sandbox-helm-charts
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: sandbox-fancy3dbay-api-values
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sandbox-fancy3dbay-web
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: charts/sandbox-fancy3dbay-web
+      version: "0.1.0"
+      sourceRef:
+        kind: GitRepository
+        name: sandbox-helm-charts
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: sandbox-fancy3dbay-web-values
