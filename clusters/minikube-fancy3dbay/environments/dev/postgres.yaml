@@ -1,10 +1,26 @@
 # One cluster per namespace; the API and Keycloak each get their own user and database.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fancy3dbay-postgres-init
+data:
+  # PostgreSQL 15+ no longer lets ordinary users create objects in the public schema; EF Core and Keycloak do.
+  init.sql: |
+    \set ON_ERROR_STOP
+    \connect fancy3dbay
+    ALTER SCHEMA public OWNER TO fancy3dbay;
+    \connect keycloak
+    ALTER SCHEMA public OWNER TO keycloak;
+---
 apiVersion: postgres-operator.crunchydata.com/v1beta1
 kind: PostgresCluster
 metadata:
   name: fancy3dbay-postgres
 spec:
   postgresVersion: 16
+  databaseInitSQL:
+    name: fancy3dbay-postgres-init
+    key: init.sql
   users:
     - name: fancy3dbay
       databases:

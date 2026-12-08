@@ -78,7 +78,6 @@ flux bootstrap github \
   --repository=sandbox-cluster-config \
   --branch=development \
   --path=./clusters/minikube-fancy3dbay \
-  --components-extra=image-reflector-controller,image-automation-controller \
   --personal \
   --ssh-key-algorithm=rsa \
   --ssh-hostname=github.com
