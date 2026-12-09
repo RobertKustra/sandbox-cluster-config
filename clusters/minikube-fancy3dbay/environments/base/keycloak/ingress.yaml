@@ -8,10 +8,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - fancy3dbay-auth.dev.local
+        - fancy3dbay-auth.local
       secretName: fancy3dbay-auth-tls
   rules:
-    - host: fancy3dbay-auth.dev.local
+    - host: fancy3dbay-auth.local
       http:
         paths:
           - path: /
