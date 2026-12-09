@@ -11,7 +11,7 @@ spec:
   chart:
     spec:
       chart: charts/sandbox-fancy3dbay-api
-      version: "0.1.0"
+      version: "0.1.1"
       sourceRef:
         kind: GitRepository
         name: sandbox-helm-charts
