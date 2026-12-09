@@ -22,6 +22,7 @@ spec:
     name: fancy3dbay-postgres-init
     key: init.sql
   users:
+    - name: postgres
     - name: fancy3dbay
       databases:
         - fancy3dbay
