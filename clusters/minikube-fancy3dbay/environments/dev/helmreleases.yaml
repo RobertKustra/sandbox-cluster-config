@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: charts/sandbox-fancy3dbay-keycloak
-      version: "0.1.2"
+      version: "0.1.3"
       sourceRef:
         kind: GitRepository
         name: sandbox-helm-charts
