@@ -98,6 +98,8 @@ SANDBOX_HOSTS=(
   "jaeger.monitoring.local"
   "fancy3dbay.dev.local"
   "fancy3dbay-auth.dev.local"
+  "fancy3dbay-qa.dev.local"
+  "fancy3dbay-qa-auth.dev.local"
 )
 
 # ---------------------------------------------------------------------------

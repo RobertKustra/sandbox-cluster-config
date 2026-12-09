@@ -11,3 +11,4 @@ resources:
   - ../../cluster-components/traefik.yaml
   ## Environments
   - ./environments/dev.yaml
+  - ./environments/qa.yaml

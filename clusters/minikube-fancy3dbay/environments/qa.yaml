@@ -1,0 +1,95 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fancy3dbay-values-qa
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: minikube-namespace-qa
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: sandbox-env-values
+    namespace: flux-system
+  path: ./fancy3dbay/qa
+  prune: true
+  wait: true
+  timeout: 5m0s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fancy3dbay-database-qa
+  namespace: flux-system
+spec:
+  interval: 10m
+  dependsOn:
+    - name: minikube-postgres-operator
+    - name: fancy3dbay-values-qa
+    - name: fancy3dbay-apps-dev
+  path: ./clusters/minikube-fancy3dbay/environments/qa/database
+  prune: true
+  timeout: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: postgres-operator.crunchydata.com/v1beta1
+      kind: PostgresCluster
+      name: fancy3dbay-postgres
+      namespace: qa
+  healthCheckExprs:
+    - apiVersion: postgres-operator.crunchydata.com/v1beta1
+      kind: PostgresCluster
+      # Keycloak and the API need the init SQL applied and every instance ready.
+      current: >-
+        has(status.databaseInitSQL) && has(status.instances) &&
+        status.instances.all(i, has(i.readyReplicas) && i.readyReplicas == i.replicas)
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fancy3dbay-keycloak-qa
+  namespace: flux-system
+spec:
+  interval: 10m
+  dependsOn:
+    - name: fancy3dbay-database-qa
+    - name: minikube-traefik
+    - name: minikube-cert-manager-issuers
+  path: ./clusters/minikube-fancy3dbay/environments/qa/keycloak
+  prune: true
+  timeout: 15m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: sandbox-fancy3dbay-keycloak
+      namespace: qa
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fancy3dbay-apps-qa
+  namespace: flux-system
+spec:
+  interval: 10m
+  dependsOn:
+    - name: fancy3dbay-keycloak-qa
+  path: ./clusters/minikube-fancy3dbay/environments/qa/apps
+  prune: true
+  timeout: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: sandbox-fancy3dbay-api
+      namespace: qa
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: sandbox-fancy3dbay-web
+      namespace: qa

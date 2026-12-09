@@ -24,7 +24,9 @@ $SandboxHosts = @(
   "alertmanager.monitoring.local",
   "jaeger.monitoring.local",
   "fancy3dbay.dev.local",
-  "fancy3dbay-auth.dev.local"
+  "fancy3dbay-auth.dev.local",
+  "fancy3dbay-qa.dev.local",
+  "fancy3dbay-qa-auth.dev.local"
 )
 
 if (-not (Test-Path -Path $HostsPath)) {

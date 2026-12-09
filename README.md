@@ -60,6 +60,10 @@ The `dev` environment is `environments/dev.yaml` with the manifests in `environm
 
 The ingresses use TLS from `sandbox-ca-issuer`. The stages check Deployments rather than ingresses, because an ingress has no readiness to wait for.
 
+The manifests live in `environments/base/{database,keycloak,apps}`; `environments/dev/*` and `environments/qa/*` are overlays that set the namespace and the ingress hosts.
+
+The `qa` environment (`environments/qa.yaml`) is a second, separate stack in the `qa` namespace for end-to-end tests: its own PostgreSQL, Keycloak, API and web app, at `https://fancy3dbay-qa.dev.local` and `https://fancy3dbay-qa-auth.dev.local`, with values from `sandbox-env-values` (`fancy3dbay/qa`). It has the same four stages (`fancy3dbay-*-qa`), and `fancy3dbay-database-qa` also depends on `fancy3dbay-apps-dev`, so QA deploys only after dev is healthy. The `qa` namespace needs its own `ghcr-pull-secret` and `fancy3dbay-operator` secrets, created like the ones in `dev`.
+
 Before the first sync, create the GHCR pull secret `ghcr-pull-secret` in the `dev` namespace (step 3a in `sandbox-documentation`; the namespace exists after the first sync of `minikube-namespace-dev`), the secret `fancy3dbay-operator` with the first Keycloak operator (below), and run `scripts/update-hosts.sh` so that both host names resolve to Minikube. The images use the `development` tag with `pullPolicy: Always`, so a new image is picked up by restarting the Deployment (`kubectl rollout restart -n dev deploy/sandbox-fancy3dbay-api`); there is no image automation for them yet.
 
 The `fancy3dbay-operator` secret holds the operator that the Keycloak realm creates when it is first imported; the operator must change the password at the first login:
