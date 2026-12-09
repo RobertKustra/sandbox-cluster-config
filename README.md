@@ -51,11 +51,14 @@ Unlike `clusters/minikube`, everything here follows the `development` branch of 
 
 Its `flux-system/` folder follows the Flux [bootstrap customization](https://fluxcd.io/flux/installation/configuration/bootstrap-customization/) layout: a `kustomization.yaml` that lists `gotk-components.yaml` and `gotk-sync.yaml` (empty until bootstrap fills them) plus `helm-repos.yaml` with the Crunchy PostgreSQL operator and Traefik repositories.
 
-The `dev` environment is `environments/dev.yaml` with the manifests in `environments/dev/`. Two Flux stages run in order: `fancy3dbay-values-dev` creates the Helm values ConfigMaps from `sandbox-env-values` (`fancy3dbay/dev`), then `fancy3dbay-dev` deploys:
+The `dev` environment is `environments/dev.yaml` with the manifests in `environments/dev/`. Four Flux stages run in order, each waiting for the previous one to be healthy:
 
-- the `fancy3dbay-postgres` PostgresCluster, with a `fancy3dbay` user and database for the API and a `keycloak` user and database for Keycloak,
-- the `sandbox-fancy3dbay-keycloak`, `sandbox-fancy3dbay-api` and `sandbox-fancy3dbay-web` HelmReleases,
-- two Traefik ingresses with TLS from `sandbox-ca-issuer`: `https://fancy3dbay.dev.local` (`/api` to the API, everything else to the web app) and `https://fancy3dbay-auth.dev.local` for Keycloak.
+1. `fancy3dbay-values-dev` creates the Helm values ConfigMaps from `sandbox-env-values` (`fancy3dbay/dev`).
+2. `fancy3dbay-database-dev` (`dev/database`) deploys the `fancy3dbay-postgres` PostgresCluster, with a `fancy3dbay` user and database for the API and a `keycloak` user and database for Keycloak. It is healthy once the init SQL has run and every instance is ready (a `healthCheckExprs` rule on the PostgresCluster).
+3. `fancy3dbay-keycloak-dev` (`dev/keycloak`) deploys the `sandbox-fancy3dbay-keycloak` HelmRelease and its ingress `https://fancy3dbay-auth.dev.local`. It is healthy when the Keycloak Deployment has rolled out.
+4. `fancy3dbay-apps-dev` (`dev/apps`) deploys the `sandbox-fancy3dbay-api` and `sandbox-fancy3dbay-web` HelmReleases, which also `dependsOn` the Keycloak HelmRelease, and the ingress `https://fancy3dbay.dev.local` (`/api` to the API, everything else to the web app). It is healthy when both Deployments have rolled out.
+
+The ingresses use TLS from `sandbox-ca-issuer`. The stages check Deployments rather than ingresses, because an ingress has no readiness to wait for.
 
 Before the first sync, create the GHCR pull secret `ghcr-pull-secret` in the `dev` namespace (step 3a in `sandbox-documentation`; the namespace exists after the first sync of `minikube-namespace-dev`), the secret `fancy3dbay-operator` with the first Keycloak operator (below), and run `scripts/update-hosts.sh` so that both host names resolve to Minikube. The images use the `development` tag with `pullPolicy: Always`, so a new image is picked up by restarting the Deployment (`kubectl rollout restart -n dev deploy/sandbox-fancy3dbay-api`); there is no image automation for them yet.
 

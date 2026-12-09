@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fancy3dbay-auth
+  annotations:
+    cert-manager.io/cluster-issuer: sandbox-ca-issuer
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - fancy3dbay-auth.dev.local
+      secretName: fancy3dbay-auth-tls
+  rules:
+    - host: fancy3dbay-auth.dev.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sandbox-fancy3dbay-keycloak
+                port:
+                  number: 8080
